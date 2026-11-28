@@ -1,5 +1,8 @@
 #ifndef FASTCustom
 #define FASTCustom
+/*
+	Temporarily using OpenCV types in order to easily test against it. 
+*/
 
 #include <opencv2/opencv.hpp>
 #include <iostream>
@@ -17,6 +20,9 @@ typedef std::pair<std::pair<int, int>, std::pair<int, int>> PointPair; //pairing
 typedef struct {
 	int x, y;
 }coordinate;
+
+
+
 
 //template <int T>
 class FastDetector {

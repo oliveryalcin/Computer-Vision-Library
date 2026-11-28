@@ -1,22 +1,24 @@
 #include <opencv2/opencv.hpp>
 #include <iostream>
-#include "FastDetector.h"
-#include <chrono>  
-#include "BRIEF.h"
+#include <chrono>
 #include <bitset>
 
+#include "FASTDetector/FastDetector.h"
+#include "FASTDetector/BRIEF.h"
 
-
-enum class DetectorType {
+enum class DetectorType
+{
     Custom,
     OpenCV
 };
 
-static void processImage(const std::string& imagePath, const int& fastThreshold, DetectorType detectorType) {
+static void processImage(const std::string &imagePath, const int &fastThreshold, DetectorType detectorType)
+{
 
     cv::Mat image = cv::imread(imagePath, cv::IMREAD_COLOR);
 
-    if (image.empty()) {
+    if (image.empty())
+    {
         std::cerr << "Error: Image " << imagePath << " could not be loaded!" << std::endl;
         return;
     }
@@ -31,12 +33,14 @@ static void processImage(const std::string& imagePath, const int& fastThreshold,
     auto result = ov::generatePattern<256>();
 
     keypoints.reserve(grayImage.rows * grayImage.cols);
-    try {
+    try
+    {
         auto start = std::chrono::high_resolution_clock::now();
 
-        if (detectorType == DetectorType::Custom) {
+        if (detectorType == DetectorType::Custom)
+        {
             FastDetector customDetector(grayImage, fastThreshold);
-         
+
             customDetector.extractFeatures(keypoints);
             std::vector<std::bitset<256>> descriptors = descriptor.generateDescriptor(keypoints, grayImage);
 
@@ -44,7 +48,8 @@ static void processImage(const std::string& imagePath, const int& fastThreshold,
             std::chrono::duration<double> elapsedCustom = end - start;
             std::cout << "Custom FastDetector feature extraction for " << imagePath << " took " << elapsedCustom.count() << " seconds." << std::endl;
         }
-        else if (detectorType == DetectorType::OpenCV) {
+        else if (detectorType == DetectorType::OpenCV)
+        {
             // Use OpenCV FAST detector
             cv::FAST(grayImage, keypoints, fastThreshold, false); // true for non-maxima suppression
             auto end = std::chrono::high_resolution_clock::now();
@@ -55,22 +60,20 @@ static void processImage(const std::string& imagePath, const int& fastThreshold,
         // Draw keypoints on the imaged
         cv::drawKeypoints(image, keypoints, outputImage, cv::Scalar(0, 255, 0), cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS); // Green color
         cv::imshow(detectorType == DetectorType::Custom ? "Custom Detected Features: " : "Detected Features: " + imagePath, outputImage);
-
     }
-    catch (const std::exception& e) {
+    catch (const std::exception &e)
+    {
         std::cerr << "Error: Feature extraction failed: " << e.what() << std::endl;
     }
 }
 
-int main() {
-    int fastThreshold = 70;  // You can adjust this threshold as needed
+int main()
+{
+    int fastThreshold = 70; // Adjust
 
-
-    processImage("S1-im2.png", fastThreshold, DetectorType::Custom);
-    processImage("S1-im2.png", fastThreshold, DetectorType::OpenCV);
-
+    processImage("data/images/S1-im2.png", fastThreshold, DetectorType::Custom);
+    processImage("data/images/S1-im2.png", fastThreshold, DetectorType::OpenCV);
     cv::waitKey(0);
-
 
     return 0;
 }

@@ -1,0 +1,3 @@
+/Users/oliver/Documents/GitHub/Computer-Vision-Library/build/CMakeFiles/ComputerVisionLibrary.dir
+/Users/oliver/Documents/GitHub/Computer-Vision-Library/build/CMakeFiles/edit_cache.dir
+/Users/oliver/Documents/GitHub/Computer-Vision-Library/build/CMakeFiles/rebuild_cache.dir

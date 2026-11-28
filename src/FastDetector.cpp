@@ -1,4 +1,4 @@
-#include "FastDetector.h"
+#include "FASTDetector/FastDetector.h"
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <vector>
@@ -8,8 +8,7 @@
 #include <algorithm>
 #include <fstream>
 #include <vector>
-#include <utility> // For std::pair
-// Butun ptrlari duzelt aminakoyayim
+#include <utility> 
 
 
 FastDetector::FastDetector(const cv::Mat& image, const int& threshold){
@@ -215,129 +214,46 @@ const bool FastDetector::isBrighter(const uchar& currPixel, const uchar& testPix
 	return (int(testPixel) < adjustedCurrPixel);
 }
  
-// OpenCV does this differently by using sum of absolute differences and compares the result to a threshold, I followed the original proposal
-// Verifies the consistency of an arc in the Brescham circle by expanding from both sides until an undesirable value is detected, naive approach.
-const bool FastDetector::isValidArc(const int& startIndex, const int& y, const int& x, const bool& isPbrighter) const {
+const bool FastDetector::isValidArc(
+    const int& startIndex,
+    const int& y,
+    const int& x,
+    const bool& isPbrighter
+) const {
 
-	int leftIndex = startIndex; // decrement
-	int rightIndex = startIndex; // increment
-	int upperIndex = startIndex;
-	const uchar* currPixel = grayscaleImage.ptr<uchar>(y, x);
-	int count = 0;
-	int rightCount = 0;
-	int leftCount = 0;
+    const uchar* currPixel = grayscaleImage.ptr<uchar>(y, x);
 
-	bool stopDecrement = false;
-	bool stopIncrement = false;
+    int arcCount = 0;
 
+    // Check the 16 pixels around the Bresenham circle.
+    for (int i = 0; i < circleLen; i++) {
 
-	for(int i = 0; i < 16; i++){ // general counter i < 9 upper bound because of arc but should quit for diff values if logic correct check with debugger
+        // Wrap around the circle.
+        const int index = (startIndex + i) % circleLen;
 
-		if (i > 4) {
-			
-		}
+        const int pixelY = y + circle[index].y;
+        const int pixelX = x + circle[index].x;
 
-		if (leftIndex - 1 < 0 || stopDecrement) { // should i start increment:
-			leftIndex++;
-			stopDecrement = true;
-		}
-		else {
-			leftIndex--;
-		}
-		if (rightIndex + 1 == 16 || stopIncrement) {
-			stopIncrement = true;
-			rightIndex--;
-		}
-		else {
-			rightIndex++;
-		}
+        const uchar* testPixel =
+            grayscaleImage.ptr<uchar>(pixelY, pixelX);
 
-		
+        // Check whether the pixel satisfies the desired condition.
+        const bool validPixel =
+            (isPbrighter && isBrighter(*currPixel, *testPixel)) ||
+            (!isPbrighter && isDarker(*currPixel, *testPixel));
 
-		const uchar* leftPixel = grayscaleImage.ptr<uchar>(y + circle[leftIndex].y, x + circle[leftIndex].x);
-		const uchar* righttPixel = grayscaleImage.ptr<uchar>(y + circle[rightIndex].y, x + circle[rightIndex].x);
+        if (validPixel) {
+            arcCount++;
+        }
+        else {
+            arcCount = 0;
+        }
 
+        // A contiguous arc of sufficient length was found.
+        if (arcCount >= arcLength) {
+            return true;
+        }
+    }
 
-		if (!(isBrighter(*currPixel, *leftPixel) && isPbrighter) || (isDarker(*currPixel, *leftPixel) && !isPbrighter) && i > 4) {
-			return false;
-		}
-		else{
-			//count++;
-			leftCount++;
-
-		}
-		if (!(isBrighter(*currPixel, *righttPixel) && isPbrighter) || (isDarker(*currPixel, *righttPixel) && !isPbrighter) && i > 4) {
-			return false;
-		}
-		else {
-			//count++;
-			rightCount++;
-		}
-		
-
-	
-
-	}
-
-	// Redo this shit
-	/* 
-	int iter = 1;
-	int clockWise = startIndex, counterClockWise = startIndex;
-	bool runClockwise = true;
-	bool runCClockwise = true;
-	const uchar* currPixel = grayscaleImage.ptr<uchar>(y, x);
-	int currArcLen = 1; // Start with length 1 (main point)
-
-	// Store the coordinates of the pixels
-	std::vector<std::pair<int, int>> brighterPixels;
-	std::vector<std::pair<int, int>> darkerPixels;
-
-	while (runClockwise || runCClockwise) {
-
-		// Right (Clockwise)
-		if (runClockwise) {
-			clockWise = (startIndex + iter) % (circleLen);
-
-			const uchar* testPixel = grayscaleImage.ptr<uchar>(y + circle[clockWise].y, x + circle[clockWise].x);
-
-			if ((isBrighter(*currPixel, *testPixel) && isPbrighter) || (isDarker(*currPixel, *testPixel) && !isPbrighter)) {
-
-				if (isBrighter(*currPixel, *testPixel)) {
-					// Save brighter pixel coordinates
-					brighterPixels.emplace_back(x + circle[clockWise].x, y + circle[clockWise].y);
-				}
-				else {
-					// Save darker pixel coordinates
-					darkerPixels.emplace_back(x + circle[clockWise].x, y + circle[clockWise].y);
-				}
-
-				if (++currArcLen >= arcLength) {
-					return true;
-				}
-			}
-			else {
-				runClockwise = false;
-			}
-		}
-
-		// Left (Counterclockwise)
-		if (runCClockwise) {
-			counterClockWise = (startIndex + 15 + iter) % (circleLen);
-
-			const uchar* testPixel = grayscaleImage.ptr<uchar>(y + circle[counterClockWise].y, x + circle[counterClockWise].x);
-
-			if ((isBrighter(*currPixel, *testPixel) && isPbrighter) || (isDarker(*currPixel, *testPixel) && !isPbrighter)) {
-				if (++currArcLen >= arcLength) {
-					return true;
-				}
-			}
-			else {
-				runCClockwise = false;
-			}
-		}
-
-		iter++;
-	}
-	*/
-	return false;
+    return false;
 }
