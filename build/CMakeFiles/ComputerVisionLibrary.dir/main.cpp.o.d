@@ -1011,4 +1011,5 @@ CMakeFiles/ComputerVisionLibrary.dir/main.cpp.o: \
   /opt/homebrew/Cellar/opencv/5.1.0_1/include/opencv5/opencv2/video/tracking.hpp \
   /opt/homebrew/Cellar/opencv/5.1.0_1/include/opencv5/opencv2/video/background_segm.hpp \
   /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/FastDetector.h \
-  /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/BRIEF.h
+  /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/BRIEF.h \
+  /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/DescriptorMatching.h

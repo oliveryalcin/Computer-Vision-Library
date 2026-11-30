@@ -8,252 +8,161 @@
 #include <algorithm>
 #include <fstream>
 #include <vector>
-#include <utility> 
+#include <utility>
 
-
-FastDetector::FastDetector(const cv::Mat& image, const int& threshold){
+FastDetector::FastDetector(const cv::Mat &image, const int &threshold)
+{
 
 	this->threshold = threshold;
 	this->grayscaleImage = image;
 	this->width = this->grayscaleImage.cols;
 	this->height = this->grayscaleImage.rows;
-
 	this->descriptorSize = descriptorSize;
-
-
 }
 
-const bool FastDetector::isCorner(const int& y, const int& x) const {
-	const uchar* currPixel = grayscaleImage.ptr<uchar>(y, x);
+const bool FastDetector::isCorner(const int &y, const int &x) const
+{
+    const uchar center = *grayscaleImage.ptr<uchar>(y, x);
+    int brighter = 0, darker = 0;
 
-	bool isYmirrored = false, isRightCutset = false, isTopCutset = false, isPbrighter = false;
-	int darker = 0, brighter = 0;
+    auto test = [&](int idx)
+    {
+        const uchar v = *grayscaleImage.ptr<uchar>(y + circle[idx].y,
+                                                   x + circle[idx].x);
+        brighter += isBrighter(center, v);
+        darker   += isDarker(center, v);
+    };
 
-	// Establishment of the interest point 
-	///////////////////////////////////
-	const uchar* p0 = grayscaleImage.ptr<uchar>(y + circle[0].y) + (x + circle[0].x);
-	const bool isP0Brighter = isBrighter(*currPixel, *p0);
-	const bool isP0Darker = isDarker(*currPixel, *p0);
-	if (isP0Brighter || isP0Darker) {
-		isTopCutset = true;
-	}
-	///////////////////////////////////
-	const uchar* p8 = grayscaleImage.ptr<uchar>(y + circle[8].y) + (x + circle[8].x);
-	const bool isP8Brighter = isBrighter(*currPixel, *p8);
-	const bool isP8Darker = isDarker(*currPixel, *p8);
+    test(0);
+    test(8);
+    if (brighter == 0 && darker == 0)
+        return false;
+    test(4);
+    test(12);
 
-	darker = isP0Darker + isP8Darker;
-	brighter = isP0Brighter + isP8Brighter;
-	if (brighter <= 0 && darker <= 0) {
-		return false;
-	}
-	else if (brighter == 2 || darker == 2) {
-		isYmirrored = true; // 
-	} //try dpo
-	/////////////////////////////////
-	const uchar* p4 = grayscaleImage.ptr<uchar>(y + circle[4].y) + (x + circle[4].x);
-	const bool isP4Brighter = isBrighter(*currPixel, *p4);
-	const bool isP4Darker = isDarker(*currPixel, *p4);
+    const int needed = arcLength / 4; // 3 for FAST-12, 2 for FAST-9
 
-	darker += isP4Darker;
-	brighter += isP4Brighter;
-
-	if (brighter == 3 || darker == 3) {
-		isRightCutset = true;
-		if (isYmirrored) {
-			//return isValidArc(4, y, x, brighter == 3);
-
-		}
-
-	}
-
-	const uchar* p12 = grayscaleImage.ptr<uchar>(y + circle[12].y) + (x + circle[12].x);
-	const bool isP12Brighter = isBrighter(*currPixel, *p12);
-	const bool isP12Darker = isDarker(*currPixel, *p12);
-	darker += isP12Darker;
-	brighter += isP12Brighter;
-
-
-	// Verification of interest point
-	if (brighter >= 3) {
-		isPbrighter = true;
-	}
-	if (brighter >= 3 || darker >= 3) {
-		return true;
-	}
-	return false;
-
-	if (isYmirrored) {
-		if (isRightCutset) {
-			//p0, p4, p8
-			return isValidArc(4, y, x, isPbrighter); // start from p0? 
-		}
-		//p0, p12, p8
-		return (isValidArc(12, y, x, isPbrighter)); //start from p8? 
-	}
-	else {
-		if (isTopCutset) {
-			// p12, p0, p4
-			return (isValidArc(0, y, x, isPbrighter)); //start from p12
-		}
-		//p12, p8, p4;
-		return (isValidArc(8, y, x, isPbrighter));	// start from p4
-	}
-
+    if (brighter >= needed && isValidArc(y, x, true))
+        return true;
+    if (darker >= needed && isValidArc(y, x, false))
+        return true;
+    return false;
 }
-void FastDetector::extractFeatures(std::vector<cv::KeyPoint>& keypoints) {
 
-	//#pragma omp parallel for
-	for (int y = radius; y < height - radius; y++) {
-		for (int x = radius; x < width - radius; x++) {
-			if (isCorner(y, x)) {
+void FastDetector::extractFeatures(std::vector<cv::KeyPoint> &keypoints)
+{
 
-				const double dX = gradX(x, y);
-				const double dY = gradY(x, y);
-			
-				const double harrisResponse = computeHarrisResponse(dX, dY);
+	for (int y = radius; y < height - radius; y++)
+	{
+		for (int x = radius; x < width - radius; x++)
+		{
+			if (isCorner(y, x))
+			{
 
-				if (harrisResponse >= 100000) {
+    			//const double response = computeHarrisResponse(x, y);
+
+				//if (response > 0)
+				{
 					cv::KeyPoint keypoint;
 					keypoint.pt = cv::Point2f(x, y);
-					keypoint.size = 6;  
+					keypoint.size = 6;
 					keypoints.push_back(keypoint);
-
 				}
 			}
 		}
 	}
 
-	//return keypointDescriptors;
+	// return keypointDescriptors;
 }
-//https://www.cs.ubc.ca/~lowe/525/papers/calonder_eccv10.pdf
-// https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=6126544
+// https://www.cs.ubc.ca/~lowe/525/papers/calonder_eccv10.pdf
+//  https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=6126544
 /*
 void FastDetector::generateDescriptor(const int& nd, const int& x, const int& y, const double& angle) { // Generates pairs of points to compare for a BRIEF descriptor uniformally.
-
-	std::bitset<256> bits;
-
-	for (int i = 0; i < nd; i++) {
-		PointPair pairOfPts;
-		std::pair<int, int> point1;
-		std::pair<int, int> point2;
-
-		point1 = comparisonPattern.at(i).first;
-		point2 = comparisonPattern.at(i).second;
-
-
-		const uchar intensityA = *grayscaleImage.ptr<uchar>(y + point1.second, x + point1.first);
-		const uchar intensityB = *grayscaleImage.ptr<uchar>(y + point2.second, x + point2.first);
-
-		bits.set(i, intensityA > intensityB);  // Set bit at position i based on intensity comparison
-	}
-	keypointDescriptors.push_back(bits); // Generate BRIEF descriptor given FAST feature points
-	// Ordering of keypoints is parallel to the generated keypoints so the order of descriptor patches is related to the patch created by the keypoint
-}
 */
 
-const double FastDetector::gradX(const int& x, const int& y) const { // Gradient in X direction
+const double FastDetector::gradX(const int &x, const int &y) const
+{ // Gradient in X direction
 	// Sobel Kernel on interest point
 	const double gradient =
 		((-1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x - 1))) +
-			(1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x + 1))) +
-			(-1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x - 1))) +
-			(1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x + 1))) +
-			(-2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y, x - 1))) +
-			(2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y, x + 1))));
-
+		 (1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x + 1))) +
+		 (-1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x - 1))) +
+		 (1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x + 1))) +
+		 (-2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y, x - 1))) +
+		 (2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y, x + 1))));
 
 	return gradient; // Return the computed gradient if within range
 }
 
-const double FastDetector::gradY(const int& x, const int& y) const { // Gradient in Y direction
+const double FastDetector::gradY(const int &x, const int &y) const
+{ // Gradient in Y direction
 	// Sobel Kernel on interest point
 	const double gradient =
-		((-1.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x - 1))) +
-		(-2.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x))) +
-		(-1.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x + 1))) +
-		(1.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x - 1))) +
-		(2.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x))) +
-		(1.0/ 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x + 1))));
+		((-1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x - 1))) +
+		 (-2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x))) +
+		 (-1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y - 1, x + 1))) +
+		 (1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x - 1))) +
+		 (2.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x))) +
+		 (1.0 / 8 * static_cast<double>(*grayscaleImage.ptr<uchar>(y + 1, x + 1))));
 
-
-	return gradient; //normalized gradient instead normalize harris cornerness response l8r
+	return gradient; // normalized gradient instead normalize harris cornerness response l8r
 }
-const double FastDetector::computeHarrisResponse(const double& Ix, const double& Iy) const {
+double FastDetector::computeHarrisResponse(const int &x, const int &y) const
+{
+    double Sxx = 0, Syy = 0, Sxy = 0;
 
-	// Harris matrix 
-	const double Ixx = Ix * Ix;
-	const double Iyy = Iy * Iy;
-	const double Ixy = Ix * Iy;
+    for (int dy = -2; dy <= 2; dy++)
+    {
+        for (int dx = -2; dx <= 2; dx++)
+        {
+            const double ix = gradX(x + dx, y + dy);
+            const double iy = gradY(x + dx, y + dy);
+            Sxx += ix * ix;
+            Syy += iy * iy;
+            Sxy += ix * iy;
+        }
+    }
 
-	// Harris cornerness response
-	const double detM = (Ixx * Iyy) - (Ixy * Ixy);
-	const double traceM = Ixx + Iyy;
-	//const double val = std::abs(detM - 0.04f * (traceM * traceM));
-	//normalize meausre
-	
-	return std::abs(detM - 0.04f * (traceM * traceM));
+    const double det = Sxx * Syy - Sxy * Sxy;
+    const double trace = Sxx + Syy;
+    return det - 0.04 * trace * trace;   
+
 }
-
-/*
-
-static const int hammingDistance(const std::bitset<128>& desc1, const std::bitset<128>& desc2) { //Score function for given descriptor
-	return (desc1 ^ desc2).count(); // XOR the two descriptors and count the differing bits
-}
-*/
-const bool FastDetector::isDarker(const uchar& currPixel, const uchar& testPixel) const {
+const bool FastDetector::isDarker(const uchar &currPixel, const uchar &testPixel) const
+{
 
 	int adjustedCurrPixel = std::min(int(currPixel) + threshold, 255);
 	return (testPixel > adjustedCurrPixel);
 }
 
-const bool FastDetector::isBrighter(const uchar& currPixel, const uchar& testPixel) const {
+const bool FastDetector::isBrighter(const uchar &currPixel, const uchar &testPixel) const
+{
 
 	// Promote currPixel to int to avoid underflow before subtracting threshold
 	int adjustedCurrPixel = std::max(static_cast<int>(currPixel) - threshold, 0);
 	return (int(testPixel) < adjustedCurrPixel);
 }
- 
+
 const bool FastDetector::isValidArc(
-    const int& startIndex,
-    const int& y,
-    const int& x,
-    const bool& isPbrighter
-) const {
+	const int &y,
+	const int &x,
+	const bool &isPbrighter) const
+{
+	const uchar *center = grayscaleImage.ptr<uchar>(y, x);
+	int run = 0;
 
-    const uchar* currPixel = grayscaleImage.ptr<uchar>(y, x);
+	for (int i = 0; i < 16 + arcLength - 1; i++)
+	{
+		const int idx = i % 16;
+		const uchar v = *grayscaleImage.ptr<uchar>(y + circle[idx].y,
+												   x + circle[idx].x);
+		
+		const bool ok = isPbrighter ? isBrighter(*center, v)
+									: isDarker(*center, v);
 
-    int arcCount = 0;
-
-    // Check the 16 pixels around the Bresenham circle.
-    for (int i = 0; i < circleLen; i++) {
-
-        // Wrap around the circle.
-        const int index = (startIndex + i) % circleLen;
-
-        const int pixelY = y + circle[index].y;
-        const int pixelX = x + circle[index].x;
-
-        const uchar* testPixel =
-            grayscaleImage.ptr<uchar>(pixelY, pixelX);
-
-        // Check whether the pixel satisfies the desired condition.
-        const bool validPixel =
-            (isPbrighter && isBrighter(*currPixel, *testPixel)) ||
-            (!isPbrighter && isDarker(*currPixel, *testPixel));
-
-        if (validPixel) {
-            arcCount++;
-        }
-        else {
-            arcCount = 0;
-        }
-
-        // A contiguous arc of sufficient length was found.
-        if (arcCount >= arcLength) {
-            return true;
-        }
-    }
-
-    return false;
+		run = ok ? run + 1 : 0;
+		if (run >= arcLength)
+			return true;
+	}
+	return false;
 }

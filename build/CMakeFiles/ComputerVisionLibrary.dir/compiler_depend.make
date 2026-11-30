@@ -901,6 +901,7 @@ CMakeFiles/ComputerVisionLibrary.dir/main.cpp.o: /Users/oliver/Documents/GitHub/
   /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stddef.h \
   /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stdint.h \
   /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/BRIEF.h \
+  /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/DescriptorMatching.h \
   /Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/FastDetector.h \
   /opt/homebrew/Cellar/opencv/5.1.0_1/include/opencv5/opencv2/photo/segmentation.hpp \
   /opt/homebrew/Cellar/opencv/5.1.0_1/include/opencv5/opencv2/calib.hpp \
@@ -2967,6 +2968,8 @@ CMakeFiles/ComputerVisionLibrary.dir/src/SIFT.cpp.o: /Users/oliver/Documents/Git
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__algorithm/merge.h:
 
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/print:
+
+/Users/oliver/Documents/GitHub/Computer-Vision-Library/include/FASTDetector/DescriptorMatching.h:
 
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__type_traits/is_null_pointer.h:
 

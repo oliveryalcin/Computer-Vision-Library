@@ -11,8 +11,5 @@ public:
 
 	SIFT();
 	SIFT(cv::Mat image);
-
-
-
 };
 

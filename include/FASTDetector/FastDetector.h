@@ -3,7 +3,6 @@
 /*
 	Temporarily using OpenCV types in order to easily test against it. 
 */
-
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <bitset>
@@ -50,9 +49,8 @@ private:
 	const bool isDarker(const uchar& currPixel, const uchar& testPixel) const;
 	const bool isBrighter(const uchar& currPixel, const uchar& testPixel) const;
 	const bool isCorner(const int& y, const int& x) const;
-	const bool isValidArc(const int& startIndex, const int& y, const int& x, const bool& isPbrighter) const;
-	//void calculateGradients(const int& y, const int& x, double& Ix, double& Iy) const;
-	const double computeHarrisResponse(const double& Ix, const double& Iy) const;
+	const bool isValidArc(const int& y, const int& x, const bool& isPbrighter) const;	//void calculateGradients(const int& y, const int& x, double& Ix, double& Iy) const;
+	double computeHarrisResponse(const int &x,const int &y) const;
 	const double gradX(const int& x, const int& y) const;
 	const double gradY(const int& x, const int& y) const;
 
@@ -77,7 +75,6 @@ namespace ov { // Namespace for all computer vision related functions
 	template <int N>
 	const std::pair<std::vector<PointPair>, int> generatePattern() {
 		std::vector<PointPair> pattern;
-
 		static std::random_device rd;
 		static std::mt19937 gen(rd());
 		std::uniform_int_distribution<int> distr(-15, 15);
