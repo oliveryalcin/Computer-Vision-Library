@@ -84,8 +84,8 @@ Computer-Vision-Library/
 From the project root:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake -S . -B build          
+cmake --build build -j
 
 ./build/ComputerVisionLibrary
 ```
