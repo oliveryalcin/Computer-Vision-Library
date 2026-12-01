@@ -61,16 +61,23 @@ It works with any `std::bitset<N>` descriptor, not just BRIEF. Complexity is O(|
 ```
 Computer-Vision-Library/
 ├── CMakeLists.txt
-├── main.cpp                     # demo / benchmark
+├── main.cpp                         # demo / benchmark
 ├── include/
-│   └── FASTDetector/
-│       ├── FastDetector.h
-│       ├── BRIEF.h
+│   ├── SIFT.h
+│   ├── descriptors/
+│   │   └── BRIEF.h
+│   ├── detectors/
+│   │   └── FastDetector.h
+│   └── matching/
 │       └── DescriptorMatching.h
 ├── src/
-│   └── FastDetector.cpp
+│   ├── SIFT.cpp
+│   └── detectors/
+│       └── FastDetector.cpp
 └── data/
-    └── images/                  # test images (e.g. S1-im1.png, S1-im2.png)
+    └── images/                      # test images
+        ├── S1-im1.png
+        └── S1-im2.png
 ```
 
 ## Requirements
