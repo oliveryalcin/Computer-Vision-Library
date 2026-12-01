@@ -155,7 +155,7 @@ static void demoBRIEF(const std::string &imagePathA, const std::string &imagePat
 
 int main()
 {
-    int fastThreshold = 70;
+    int fastThreshold = 130;
 
     processImage("data/images/S1-im2.png", fastThreshold, DetectorType::Custom);
     processImage("data/images/S1-im2.png", fastThreshold, DetectorType::OpenCV);
