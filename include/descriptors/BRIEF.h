@@ -5,6 +5,10 @@
 #include <iostream>
 
 
+/*
+	Temporarily using OpenCV types in order to easily test against it. 
+*/
+
 template <int N>
 class BRIEF {
 private:
@@ -51,8 +55,10 @@ const std::vector <std::bitset<N>> BRIEF<N>::generateDescriptor(std::vector<cv::
 	std::bitset<N> bits;
 	std::vector <std::bitset<N>> keypointDescriptors;
 
-	// this is all nonsense, just randomly sample for nd times (128,256,512)
 	int kpointSize = keypoints.size();
+	keypointDescriptors.reserve(kpointSize);
+
+
 	for (int i = 0; i < kpointSize; i++) {
 		const int x = static_cast<int>(keypoints[i].pt.x);
 		const int y = static_cast<int>(keypoints[i].pt.y);

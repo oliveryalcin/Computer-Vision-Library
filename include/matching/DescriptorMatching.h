@@ -1,6 +1,5 @@
 #pragma once
 #include <bitset>
-#include <cstddef>
 #include <vector>
 #include <opencv2/core.hpp>
 
@@ -33,7 +32,6 @@ std::vector<cv::DMatch> matchDescriptors(const std::vector<std::bitset<N>> &desc
             if (dist < distToClosestInA[b]) { distToClosestInA[b] = dist; closestInA[b] = a; }
         }
 
-    // Keep only if it's mutual and within the distance threshold
     std::vector<cv::DMatch> matches;
     for (int a = 0; a < countA; a++)
     {

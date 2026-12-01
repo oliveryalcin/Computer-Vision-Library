@@ -16,9 +16,7 @@ find_package(OpenCV REQUIRED)
 # Executable target
 add_executable(ComputerVisionLibrary
     main.cpp
-    src/FastDetector.cpp
-    src/SIFT.cpp
-    # Add src/BRIEF.cpp here if/when you create it
+    src/detectors/FastDetector.cpp
 )
 
 # Include directories

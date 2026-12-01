@@ -1,14 +1,5 @@
-#include "FASTDetector/FastDetector.h"
-#include <opencv2/opencv.hpp>
-#include <iostream>
-#include <vector>
-#include <random>
-#include <string.h>
-#include <bitset>
-#include <algorithm>
-#include <fstream>
-#include <vector>
-#include <utility>
+#include "detectors/FastDetector.h"
+
 
 FastDetector::FastDetector(const cv::Mat &image, const int &threshold)
 {
@@ -17,7 +8,6 @@ FastDetector::FastDetector(const cv::Mat &image, const int &threshold)
 	this->grayscaleImage = image;
 	this->width = this->grayscaleImage.cols;
 	this->height = this->grayscaleImage.rows;
-	this->descriptorSize = descriptorSize;
 }
 
 const bool FastDetector::isCorner(const int &y, const int &x) const
@@ -143,10 +133,7 @@ const bool FastDetector::isBrighter(const uchar &currPixel, const uchar &testPix
 	return (int(testPixel) < adjustedCurrPixel);
 }
 
-const bool FastDetector::isValidArc(
-	const int &y,
-	const int &x,
-	const bool &isPbrighter) const
+const bool FastDetector::isValidArc(const int &y, const int &x, const bool &isPbrighter) const
 {
 	const uchar *center = grayscaleImage.ptr<uchar>(y, x);
 	int run = 0;

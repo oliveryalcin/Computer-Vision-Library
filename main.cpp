@@ -4,11 +4,9 @@
 #include <bitset>
 #include <vector>
 #include <string>
-#include <utility>
-
-#include "FASTDetector/FastDetector.h"
-#include "FASTDetector/BRIEF.h"
-#include "FASTDetector/DescriptorMatching.h"
+#include "detectors/FastDetector.h"
+#include "descriptors/BRIEF.h"
+#include "matching/DescriptorMatching.h"
 
 enum class DetectorType
 {
@@ -157,7 +155,7 @@ static void demoBRIEF(const std::string &imagePathA, const std::string &imagePat
 
 int main()
 {
-    int fastThreshold = 100;
+    int fastThreshold = 70;
 
     processImage("data/images/S1-im2.png", fastThreshold, DetectorType::Custom);
     processImage("data/images/S1-im2.png", fastThreshold, DetectorType::OpenCV);
